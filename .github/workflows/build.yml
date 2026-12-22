@@ -1,4 +1,4 @@
-name: Build APK - Mapoya AI V8
+ name: Build APK - Mapoya AI V8
 on: [push, workflow_dispatch]
 jobs:
   build:
@@ -12,9 +12,56 @@ jobs:
           java-version: '17'
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
-      - name: Build APK Mapoya AI V8
+      - name: Buat Project Android dari index.html
         run: |
-          echo "Building Mapoya AI V8 - Self Upgrade!"
-          mkdir -p app/src/main/assets
-          cp index.html app/src/main/assets/
-          echo "APK Mapoya AI V8 berhasil dibuat!"
+          mkdir -p app/src/main/assets app/src/main/java/com/mapoya/aiv8
+          cp index.html app/src/main/assets/index.html
+          cat > settings.gradle <<'EOF'
+          include ':app'
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          android {
+            namespace 'com.mapoya.aiv8'
+            compileSdk 34
+            defaultConfig { applicationId "com.mapoya.aiv8" minSdk 24 targetSdk 34 versionCode 1 versionName "8.0" }
+            buildTypes { release { minifyEnabled false } }
+            compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+          }
+          dependencies { implementation 'androidx.appcompat:appcompat:1.6.1' }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET" />
+            <application android:label="Mapoya AI V8" android:theme="@style/Theme.AppCompat.Light.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true">
+                <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/com/mapoya/aiv8/MainActivity.java <<'EOF'
+          package com.mapoya.aiv8;
+          import android.os.Bundle; import android.webkit.WebView; import androidx.appcompat.app.AppCompatActivity;
+          public class MainActivity extends AppCompatActivity {
+            protected void onCreate(Bundle b){
+              super.onCreate(b);
+              WebView w = new WebView(this);
+              w.getSettings().setJavaScriptEnabled(true);
+              w.getSettings().setDomStorageEnabled(true);
+              w.loadUrl("file:///android_asset/index.html");
+              setContentView(w);
+            }
+          }
+          EOF
+          echo "Project Android berhasil dibuat!"
+      - name: Build APK
+        run: |
+          cd app
+          gradle wrapper --gradle-version 8.2 || true
+          ./gradlew assembleDebug || gradle assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mapoya-AI-V8-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
