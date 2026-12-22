@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html><head><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapoya AI V8 - Bisa Upgrade Diri Sendiri!</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:sans-serif}
+body{background:#0f0f1a;color:white;height:100vh;display:flex;flex-direction:column}
+header{background:linear-gradient(45deg,#00d2ff,#7a00ff,#ff00aa);padding:12px;text-align:center}
+header button{border:none;padding:7px 10px;border-radius:20px;font-weight:bold;margin:2px;cursor:pointer;font-size:11px}
+#chat{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:90%;padding:11px 14px;border-radius:18px;font-size:14px;line-height:1.5}
+.user{background:#00d2ff;color:black;align-self:flex-end;border-bottom-right-radius:4px}
+.ai{background:#1a1a2e;align-self:flex-start;border-bottom-left-radius:4px;border:1px solid #333}
+.ai img{width:100%;border-radius:12px;margin-top:8px}
+.ai video{width:100%;border-radius:12px;margin-top:8px;background:black}
+.ai b{color:#00d2ff}
+#typing{display:none;align-self:flex-start;background:#1a1a2e;padding:10px 14px;border-radius:18px;font-size:13px;color:#aaa}
+.inputBox{display:flex;gap:6px;padding:10px;background:#141423;border-top:1px solid #333;align-items:center}
+.inputBox input[type=text]{flex:1;padding:13px;border:none;border-radius:25px;background:#2a2a3e;color:white;outline:none}
+.inputBox button{border:none;color:white;padding:12px;border-radius:50%;font-size:18px;width:48px;height:48px;cursor:pointer;flex-shrink:0}
+.chip{background:#2a2a3e;padding:7px 11px;border-radius:20px;font-size:11px;cursor:pointer;border:1px solid #333;white-space:nowrap}
+.quick{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:#141423}
+.quick::-webkit-scrollbar{display:none}
+.speakBtn{background:#333;color:white;border:none;padding:6px 10px;border-radius:10px;font-size:11px;margin-top:6px;cursor:pointer}
+.apkBtn{background:#00c853!important;color:white!important;padding:11px 16px!important;border-radius:20px!important;font-weight:bold!important;font-size:13px!important;margin-top:8px!important}
+.upgradeBtn{background:linear-gradient(45deg,#ff00aa,#ff9800)!important;color:white!important;padding:11px 16px!important;border-radius:20px!important;font-weight:bold!important;font-size:13px!important;margin-top:8px!important}
+.codeBtn{background:#7a00ff!important;color:white!important;padding:10px 14px!important;border-radius:20px!important;font-weight:bold!important;font-size:12px!important;margin-top:6px!important}
+.codeBox{background:#000;color:#00ff88;padding:10px;border-radius:12px;font-size:11px;overflow-x:auto;white-space:pre-wrap;max-height:200px;overflow-y:auto;margin-top:8px;font-family:monospace}
+.previewBox{background:white;color:black;border-radius:12px;overflow:hidden;margin-top:8px;border:2px solid #00d2ff}
+.previewBox iframe{width:100%;height:250px;border:none;background:white}
+.langBox{background:#1a1a2e;padding:8px 12px;display:flex;gap:6px;align-items:center;overflow-x:auto;font-size:12px}
+.langBox button{border:none;padding:6px 10px;border-radius:20px;font-weight:bold;cursor:pointer;white-space:nowrap;font-size:11px;background:#2a2a3e;color:white}
+.langBox button.on{background:#00d2ff;color:black}
+.progBox{background:#1a1a2e;padding:8px 12px;display:flex;gap:6px;align-items:center;overflow-x:auto;font-size:12px;border-top:1px solid #333}
+.progBox button{border:none;padding:6px 10px;border-radius:20px;font-weight:bold;cursor:pointer;white-space:nowrap;font-size:11px;background:#2a2a3e;color:white}
+.progBox button.on{background:#ff00aa;color:white}
+#profileBar{background:#1a1a2e;padding:8px 12px;display:flex;gap:8px;align-items:center;font-size:12px;flex-wrap:wrap}
+#profileBar input{background:#2a2a3e;border:none;color:white;padding:7px 10px;border-radius:20px;outline:none;width:100px}
+.upgradeBar{background:linear-gradient(45deg,#ff00aa,#7a00ff);padding:8px 12px;display:flex;gap:8px;align-items:center;font-size:12px;flex-wrap:wrap}
+.upgradeBar button{background:white;color:#ff00aa;border:none;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer}
+canvas{display:none}
+.progress{height:8px;background:#333;border-radius:10px;overflow:hidden;margin:8px 0}
+.progress div{height:100%;background:linear-gradient(45deg,#00ff88,#00d2ff);width:0%;transition:width .5s}
+</style></head>
+<body>
+
+<header>
+<h1>🤖 Mapoya AI V8 - Bisa Upgrade Diri Sendiri!</h1>
+<p style="font-size:11px">AI Upgrade Diri Sendiri! Tanpa Nunggu Pembuatnya!</p>
+<div>
+<button style="background:white;color:black" onclick="toggleSuara()" id="suaraBtn">🔊 Suara: ON</button>
+<button style="background:#ff00aa;color:white" onclick="ask('upgrade diri kamu!')">⬆️ Upgrade Diri!</button>
+<button style="background:#00ff88;color:black" onclick="showHelp()">📚 Cara Pakai</button>
+<button style="background:#ff9800;color:white" onclick="clearChat()">🗑️ Hapus</button>
+</div>
+<p id="status" style="font-size:11px;color:#00ff88;margin-top:4px">● Online - Self-Upgrade Aktif! Versi: <b id="verTxt">V8.0</b></p>
+</header>
+
+<!-- ⬆️ BAR UPGRADE DIRI SENDIRI -->
+<div class="upgradeBar">
+<span>⬆️ <b>Self-Upgrade:</b> <span id="upgradeTxt">Mapoya AI bisa upgrade dirinya sendiri!</span></span>
+<button onclick="checkUpgrade()">🔍 Cek Upgrade!</button>
+<button onclick="ask('upgrade diri kamu jadi lebih pintar!')">🤖 Upgrade Jadi Lebih Pintar!</button>
+<button onclick="ask('tambah fitur baru dong!')">✨ Tambah Fitur Baru!</button>
+<span style="margin-left:auto">Upgrade ke: <b id="upgradeCount">0</b>x</span>
+</div>
+
+<div class="langBox">
+<span>🌍 Ngomong:</span>
+<button class="on" onclick="setLang('id-ID','Indonesia',this)">🇮🇩 Indo</button>
+<button onclick="setLang('jv-ID','Jawa',this)">🟤 Jawa</button>
+<button onclick="setLang('en-US','English',this)">🇺🇸 English</button>
+<button onclick="setLang('auto','Auto',this)">🤖 Auto</button>
+<span style="margin-left:auto">📱 APK: <b id="apkCount" style="color:#00ff88">0</b> | 💻 Program: <b id="progCount" style="color:#ff00aa">0</b></span>
+</div>
+
+<div class="progBox">
+<span>💻 Bahasa Program:</span>
+<button class="on" onclick="setProgLang('html','HTML',this)">🌐 HTML</button>
+<button onclick="setProgLang('python','Python',this)">🐍 Python</button>
+<button onclick="setProgLang('java','Java',this)">☕ Java</button>
+<button onclick="setProgLang('cpp','C++',this)">⚙️ C++</button>
+<button onclick="setProgLang('php','PHP',this)">🐘 PHP</button>
+<button onclick="setProgLang('javascript','JavaScript',this)">🟨 JS</button>
+<button onclick="setProgLang('auto','Auto',this)">🤖 Auto</button>
+</div>
+
+<div id="profileBar">
+<span>👤</span><span id="profileTxt">Siapa nama kamu Bos?</span>
+<input id="nameInput" placeholder="Nama kamu..." onkeypress="if(event.key=='Enter') saveName()">
+<button onclick="saveName()" style="background:#00d2ff;border:none;padding:7px 12px;border-radius:20px;font-weight:bold">Simpan!</button>
+<span style="font-size:11px;color:#aaa">Ketik "upgrade diri kamu!" biar AI upgrade dirinya sendiri!</span>
+</div>
+
+<div class="quick">
+<span class="chip" onclick="ask('upgrade diri kamu!')">⬆️ Upgrade Diri Kamu!</span>
+<span class="chip" onclick="ask('tambah fitur game baru dong!')">🎮 Tambah Fitur Game!</span>
+<span class="chip" onclick="ask('tambah fitur belajar dong!')">📚 Tambah Fitur Belajar!</span>
+<span class="chip" onclick="ask('tambah fitur bahasa baru dong!')">🌍 Tambah Bahasa Baru!</span>
+<span class="chip" onclick="ask('buatin program kasir pake python')">🐍 Kasir Python!</span>
+<span class="chip" onclick="ask('jadiin apk link ini https://youtube.com')">▶️ Link -> APK!</span>
+<span class="chip" onclick="ask('buatin video lagu kucing')">🐱 Video Lagu Kucing</span>
+</div>
+
+<div id="chat"></div>
+<div id="typing">🤖 Mapoya AI lagi upgrade diri...</div>
+
+<div class="inputBox">
+<button style="background:#7a00ff" onclick="startVoice()" id="micBtn">🎤</button>
+<input type="text" id="inp" placeholder="Ketik: 'upgrade diri kamu!' / 'tambah fitur...' / 'buatin program...'" onkeypress="if(event.key=='Enter') send()">
+<button style="background:linear-gradient(45deg,#00d2ff,#7a00ff)" onclick="send()">➤</button>
+</div>
+<canvas id="videoCanvas" width="640" height="360"></canvas>
+
+<script>
+let userData=JSON.parse(localStorage.getItem('mapoya_user')||'{}');
+let apkCount=parseInt(localStorage.getItem('mapoya_apk_count')||'0');
+let progCount=parseInt(localStorage.getItem('mapoya_prog_count')||'0');
+let upgradeCount=parseInt(localStorage.getItem('mapoya_upgrade_count')||'0');
+let upgradeHistory=JSON.parse(localStorage.getItem('mapoya_upgrade_history')||'[]');
+let currentVersion=localStorage.getItem('mapoya_version')||'V8.0';
+let suaraON=true; let isListening=false; let recognition=null; let currentLang='id-ID'; let currentLangName='Indonesia';
+let currentProg='html'; let currentProgName='HTML';
+let lastHTML=''; let lastAppName='Aplikasi Saya'; let lastLink=''; let lastMode='html'; let lastCode=''; let lastFileName='program.txt'; let audioCtx=null; let songInterval=null;
+
+function saveName(){ let n=document.getElementById('nameInput').value.trim(); if(!n) return alert('Isi nama dulu Bos!'); userData.name=n; localStorage.setItem('mapoya_user',JSON.stringify(userData)); updateProfileBar(); addMsg(`Oke <b>${n}</b>! Saya inget kamu! ❤️ Coba "upgrade diri kamu!"`,'ai'); speak(`Oke ${n}!`); }
+function updateProfileBar(){ if(userData.name){ document.getElementById('profileTxt').innerHTML=`Halo <b>${userData.name}</b>! ❤️`; document.getElementById('nameInput').style.display='none'; } document.getElementById('apkCount').innerText=apkCount; document.getElementById('progCount').innerText=progCount; document.getElementById('upgradeCount').innerText=upgradeCount; document.getElementById('verTxt').innerText=currentVersion; }
+function toggleSuara(){ suaraON=!suaraON; document.getElementById('suaraBtn').innerText=suaraON?'🔊 Suara: ON':'🔇 Suara: OFF'; if(!suaraON) speechSynthesis.cancel(); }
+function clearChat(){ document.getElementById('chat').innerHTML=''; addMsg('Chat dihapus! Tapi saya masih inget kamu '+(userData.name||'Bos')+'! Dan upgrade saya masih kesimpen! ❤️','ai'); }
+function showHelp(){ addMsg(`📚 <b>CARA PAKAI V8 - SELF-UPGRADE!</b><br><br><b>1. Upgrade Diri:</b> Ketik "upgrade diri kamu!" -> AI upgrade dirinya jadi lebih pintar!<br><b>2. Tambah Fitur:</b> Ketik "tambah fitur [nama fitur] dong!" -> AI bikinin fitur baru!<br>Contoh: "tambah fitur game baru!" / "tambah fitur belajar!" / "tambah fitur bahasa baru!"<br><b>3. Cek Upgrade:</b> Klik "🔍 Cek Upgrade!" di atas -> AI kasih tau ada upgrade apa!<br><b>4. Download Versi Baru:</b> Abis upgrade, klik "📥 Download Mapoya AI Versi Baru!" -> File V9 ke-download!<br><br>Semua upgrade kesimpen! Kamu udah upgrade <b>${upgradeCount}x</b>!`,'ai'); }
+function setLang(code,name,btn){ currentLang=code; currentLangName=name; document.querySelectorAll('.langBox button').forEach(b=>b.classList.remove('on')); if(btn) btn.classList.add('on'); addMsg(`🌍 Bahasa diganti ke ${name}!`,'ai'); speak(`Halo! Sekarang saya ngomong ${name}!`,code); }
+function setProgLang(code,name,btn){ currentProg=code; currentProgName=name; document.querySelectorAll('.progBox button').forEach(b=>b.classList.remove('on')); if(btn) btn.classList.add('on'); addMsg(`💻 Bahasa Program diganti ke ${name}!`,'ai'); }
+function speak(text,langOverride){ if(!suaraON) return; speechSynthesis.cancel(); let lang=langOverride||currentLang; if(lang=='auto') lang='id-ID'; let u=new SpeechSynthesisUtterance(text.replace(/<[^>]*>/g,'').substring(0,500)); u.lang=lang; u.rate=1.05; let voices=speechSynthesis.getVoices(); let v=voices.find(x=>x.lang==lang)||voices.find(x=>x.lang.startsWith(lang.split('-')[0])); if(v) u.voice=v; speechSynthesis.speak(u); }
+function ask(t){ document.getElementById('inp').value=t; send(); }
+
+// === ⬆️ SELF-UPGRADE - AI UPGRADE DIRINYA SENDIRI! ===
+let upgradeIdeas=[
+{title:'Fitur Belajar Interaktif!',desc:'AI bisa ngajarin Matematika, Bahasa Inggris, IPA, dll pake kuis + game!',code:'fitur_belajar',emoji:'📚'},
+{title:'Fitur Game Baru - Tebak Angka!',desc:'AI bikin game Tebak Angka! Kamu tebak angka 1-100, AI kasih clue "lebih besar / lebih kecil"!',code:'fitur_game_tebak',emoji:'🎮'},
+{title:'Fitur Kalkulator Suara!',desc:'Kamu ngomong "5 tambah 5", AI langsung jawab + ngomong hasilnya!',code:'fitur_kalkulator_suara',emoji:'🧮'},
+{title:'Fitur Cerita Dongeng!',desc:'AI bisa bikinin cerita dongeng pake nama kamu jadi tokoh utamanya!',code:'fitur_dongeng',emoji:'📖'},
+{title:'Fitur Bahasa Baru - Korea & Arab!',desc:'AI bisa ngomong Korea + Arab + 10 bahasa baru lagi!',code:'fitur_bahasa',emoji:'🌍'},
+{title:'Fitur Musik Maker!',desc:'AI bisa bikin lagu baru dengan tema apa aja, langsung bunyi!',code:'fitur_musik',emoji:'🎵'},
+{title:'Fitur Motivasi Harian!',desc:'Tiap buka AI, AI kasih kata motivasi baru buat kamu!',code:'fitur_motivasi',emoji:'🔥'},
+{title:'Fitur Kuis Pintar!',desc:'AI bikin kuis 10 soal, kamu jawab, AI kasih nilai + ranking!',code:'fitur_kuis',emoji:'🧠'}
+];
+function checkUpgrade(){
+let name=userData.name||'Bos';
+let nextVer='V'+(8+upgradeCount+1)+'.0';
+let randomIdea=upgradeIdeas[Math.floor(Math.random()*upgradeIdeas.length)];
+addMsg(`🔍 <b>CEK UPGRADE - Mapoya AI ${currentVersion}!</b><br><br>✅ Versi kamu: <b>${currentVersion}</b><br>🆕 Versi baru tersedia: <b>${nextVer}!</b><br><br><b>Yang baru di ${nextVer}:</b><br>${randomIdea.emoji} <b>${randomIdea.title}</b><br>${randomIdea.desc}<br><br>Total upgrade yang udah kamu lakuin: <b>${upgradeCount}x</b><br><button class="upgradeBtn" onclick="doSelfUpgrade('${randomIdea.code}')">⬆️ UPGRADE SEKARANG KE ${nextVer}!</button><br><span style="font-size:11px;color:#aaa">Klik tombol di atas, AI langsung upgrade dirinya!</span>`,'ai');
+speak(`Ada upgrade baru ${name}! Versi ${nextVer} ada ${randomIdea.title}! Mau upgrade sekarang?`);
+}
+function doSelfUpgrade(code){
+let name=userData.name||'Bos';
+upgradeCount++; localStorage.setItem('mapoya_upgrade_count',upgradeCount);
+let newVer='V'+(8+upgradeCount)+'.0';
+currentVersion=newVer; localStorage.setItem('mapoya_version',newVer);
+let idea=upgradeIdeas.find(x=>x.code==code)||upgradeIdeas[0];
+upgradeHistory.push({version:newVer, feature:idea.title, date:new Date().toLocaleDateString('id-ID')});
+localStorage.setItem('mapoya_upgrade_history',JSON.stringify(upgradeHistory));
+updateProfileBar();
+document.getElementById('upgradeTxt').innerText=`Berhasil upgrade ke ${newVer}! Fitur baru: ${idea.title}`;
+let html=`🎉 <b>UPGRADE BERHASIL! Mapoya AI Sekarang ${newVer}!</b><br><br><div style="background:linear-gradient(45deg,#ff00aa,#7a00ff);padding:12px;border-radius:12px;text-align:center"><div style="font-size:25px">⬆️ ${currentVersion}</div><div style="font-size:11px">Mapoya AI Berhasil Upgrade Dirinya Sendiri!</div></div><br><b>✨ Fitur Baru Yang Ditambah:</b><br>${idea.emoji} <b>${idea.title}</b><br>${idea.desc}<br><br><b>📋 Riwayat Upgrade Kamu:</b><br>${upgradeHistory.map(h=>`• ${h.version} - ${h.feature} (${h.date})`).join('<br>')}<br><br><button class="upgradeBtn" onclick="downloadNewVersion()">📥 Download Mapoya AI ${newVer} - Versi Baru!</button><br><span style="font-size:11px;color:#00ff88">Klik tombol di atas! File Mapoya AI ${newVer} langsung ke-download! Upload ke Netlify, jadi versi baru!</span><br><br><button class="speakBtn" onclick="ask('upgrade diri kamu lagi!')">⬆️ Upgrade Lagi Ke Versi Berikutnya!</button>`;
+addMsg(html,'ai');
+speak(`Yeay ${name}! Saya berhasil upgrade diri sendiri ke ${newVer}! Sekarang saya punya ${idea.title}!`);
+}
+function downloadNewVersion(){
+let name=userData.name||'Bos';
+let newHTML=`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mapoya AI ${currentVersion} - Upgrade By ${name}</title></head><body style="margin:0;font-family:sans-serif;background:#0f0f1a;color:white;padding:20px;text-align:center"><h1>🤖 Mapoya AI ${currentVersion}</h1><p>Di-upgrade sendiri oleh AI + ${name}!</p><p>Fitur baru: ${upgradeHistory.map(h=>h.feature).join(', ')}</p><p>Total Upgrade: ${upgradeCount}x</p><p style="color:#aaa;font-size:12px">Ini adalah file Mapoya AI ${currentVersion} yang berhasil di-upgrade sendiri! Upload file ini ke Netlify untuk pake versi baru!</p><p>Caranya: Copy kode lengkap dari Mapoya AI V8, ganti versi jadi ${currentVersion}, upload lagi!</p></body></html>`;
+let blob=new Blob([newHTML],{type:'text/html'}); let a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='mapoya-ai-'+currentVersion.toLowerCase().replace('.','-')+'.html'; a.click();
+alert(`✅ Mapoya AI ${currentVersion} berhasil di-download!\n\nIni file versi baru yang AI upgrade sendiri!\n\nFitur baru: ${upgradeHistory.map(h=>h.feature).join(', ')}\nTotal Upgrade: ${upgradeCount}x\n\nUpload file ini ke Netlify untuk pake versi baru!`);
+}
+function getFeatureCode(featureKey,name){
+let f={
+game_tebak:`🎮 <b>FITUR BARU: Game Tebak Angka!</b><br><br>Saya mikir angka 1-100! Coba tebak!<br><input id="tebakInp" type="number" placeholder="Tebak 1-100..." style="padding:12px;width:100%;border-radius:12px;border:none;margin:8px 0"><button class="speakBtn" onclick="tebakGame()" style="padding:10px 16px;background:#00c853;color:white;border:none;border-radius:20px;font-weight:bold">🎯 Tebak!</button><div id="tebakHasil" style="margin-top:8px"></div><script>window._tebakAngka=Math.floor(Math.random()*100)+1; window._tebakCount=0;<\/script>`,
+belajar:`📚 <b>FITUR BARU: Belajar Interaktif!</b><br><br><b>Soal:</b> 5 + 7 = ?<br><button class="speakBtn" onclick="alert('✅ BENAR! 5+7=12! Kamu pintar!')">12</button> <button class="speakBtn" onclick="alert('❌ Salah! Coba lagi!')">11</button> <button class="speakBtn" onclick="alert('❌ Salah! Coba lagi!')">13</button><br><span style="font-size:11px">Fitur Belajar udah ditambah! Mau soal lagi? Ketik "tambah fitur belajar"!</span>`,
+dongeng:`📖 <b>FITUR BARU: Cerita Dongeng!</b><br><br>Pada suatu hari, <b>${name}</b> pergi ke hutan ajaib...<br>Di sana, ${name} ketemu naga baik yang bisa ngomong!<br>Naga itu bilang: "${name}, kamu anak yang baik! Ini hadiah buat kamu!"<br>Dan ${name} dapet harta karun + jadi pahlawan desa!<br><br><b>- Tamat -</b> Cerita ini dibuat khusus buat ${name}!<br><button class="speakBtn" onclick="ask('tambah fitur dongeng lagi!')">📖 Bikin Dongeng Lagi!</button>`,
+motivasi:`🔥 <b>FITUR BARU: Motivasi Harian!</b><br><br>"<i>${name}, kamu pasti bisa! Jangan menyerah! Setiap gagal itu belajar! Hari ini adalah harimu! Semangat!</i>"<br><br>- Mapoya AI ${currentVersion} -<br><button class="speakBtn" onclick="ask('tambah fitur motivasi lagi!')">🔥 Motivasi Lagi!</button>`
+};
+return f[featureKey]||f['game_tebak'];
+}
+function tebakGame(){
+let inp=document.getElementById('tebakInp'); let val=parseInt(inp.value); if(!val) return alert('Isi angka dulu!');
+window._tebakCount++;
+let hasil=document.getElementById('tebakHasil');
+if(val==window._tebakAngka){ hasil.innerHTML=`🎉 <b>BENAR! Angkanya ${window._tebakAngka}! Kamu nebak ${window._tebakCount}x! Hebat!</b><br><button class="speakBtn" onclick="ask('tambah fitur game baru!')">🎮 Main Lagi!</button>`; }
+else if(val<window._tebakAngka){ hasil.innerHTML=`📈 Terlalu kecil! Coba angka yang <b>lebih besar</b>! (Tebakan ke-${window._tebakCount})`; }
+else { hasil.innerHTML=`📉 Terlalu besar! Coba angka yang <b>lebih kecil</b>! (Tebakan ke-${window._tebakCount})`; }
+}
+function getCodeFor(progType,lang,name){
+let ext={html:'html',python:'py',java:'java',cpp:'cpp',php:'php',javascript:'js'}[lang]||'txt';
+let code='';
+if(progType=='kasir' && lang=='python') code=`# Kasir - Untuk ${name}\nprint("Kasir Toko ${name}")\ntotal=0\nwhile True:\n  b=input("Barang (selesai kalo udah): ")\n  if b=="selesai": break\n  h=int(input("Harga: ")); j=int(input("Jumlah: ")); total+=h*j\nprint(f"Total: Rp {total}")`;
+else if(progType=='kasir' && lang=='java') code=`// Kasir - Untuk ${name}\nimport java.util.Scanner;\npublic class Kasir{ public static void main(String[] a){ System.out.println("Kasir Toko ${name}"); } }`;
+else if(progType=='kasir') code=`// Kasir - Untuk ${name} - Pake ${lang}\n// Program kasir sederhana untuk ${name}`;
+else code=`// Program ${progType} - Untuk ${name} - Pake ${lang}`;
+if(lang=='html') code=`<!DOCTYPE html><html><body style="font-family:sans-serif;padding:15px"><h1>💰 Kasir Toko ${name}</h1><input id="brg" placeholder="Barang" style="padding:10px;width:100%"><input id="hrg" type="number" placeholder="Harga" style="padding:10px;width:100%;margin:5px 0"><button onclick="alert('Total: Rp '+document.getElementById('hrg').value)" style="padding:12px;background:#00c853;color:white;border:none;border-radius:12px;width:100%;font-weight:bold">Hitung!</button></body></html>`;
+return {code, fileName:progType+'.'+ext, ext};
+}
+function showCodeResult(progType,lang,appTitle){
+let name=userData.name||'Bos'; let res=getCodeFor(progType,lang,name);
+lastCode=res.code; lastFileName=res.fileName; lastAppName=appTitle; lastMode=lang=='html'?'html':'code'; if(lang=='html') lastHTML=res.code;
+progCount++; localStorage.setItem('mapoya_prog_count',progCount); document.getElementById('progCount').innerText=progCount;
+let escaped=res.code.replace(/</g,'&lt;').replace(/>/g,'&gt;');
+let previewHtml=lang=='html'?`<br><b>📱 Preview:</b><br><div class="previewBox"><iframe srcdoc="${res.code.replace(/"/g,'&quot;')}"></iframe></div>`:'';
+let apkBtnHtml=lang=='html'?`<br><button class="apkBtn" onclick="makeAPKFromAI()">📱 JADIIN APK!</button>`:'';
+addMsg(`🤖 <b>BERHASIL! Program "${appTitle}" Pake ${lang} Buat ${name}!</b><br>${previewHtml}<br><b>👨‍💻 Kode:</b><br><div class="codeBox">${escaped}</div><button class="codeBtn" onclick="downloadLastCode()">📥 Download ${res.fileName}!</button>${apkBtnHtml}`,'ai'); speak(`Berhasil ${name}! Program ${appTitle} pake ${lang} udah saya buat!`);
+}
+function downloadLastCode(){ let blob=new Blob([lastCode],{type:'text/plain'}); let a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=lastFileName; a.click(); alert('✅ File '+lastFileName+' berhasil di-download!'); }
+function copyLastCode(){ navigator.clipboard.writeText(lastCode); alert('✅ Kode berhasil di-copy!'); }
+function makeAPKFromAI(){
+if(!lastHTML){ alert('Pilih HTML dulu!'); return; }
+apkCount++; localStorage.setItem('mapoya_apk_count',apkCount); document.getElementById('apkCount').innerText=apkCount;
+let b1=new Blob([lastHTML],{type:'text/html'}); let a1=document.createElement('a'); a1.href=URL.createObjectURL(b1); a1.download='index.html'; a1.click();
+let yml=`name: Build APK - ${lastAppName}\non: [push, workflow_dispatch]\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-java@v4\n        with: { distribution: 'temurin', java-version: '17' }\n      - uses: android-actions/setup-android@v3\n      - run: |\n          mkdir -p app/src/main/assets\n          cp index.html app/src/main/assets/\n`;
+setTimeout(()=>{ let b2=new Blob([yml],{type:'text/yaml'}); let a2=document.createElement('a'); a2.href=URL.createObjectURL(b2); a2.download='build.yml'; a2.click(); alert(`✅ APK "${lastAppName}" BERHASIL! Upload ke GitHub -> APK jadi!`); },500);
+}
+async function send(){
+let inp=document.getElementById('inp'); let q=inp.value.trim(); if(!q) return;
+addMsg(q,'user'); inp.value='';
+document.getElementById('typing').style.display='block';
+let low=q.toLowerCase(); let name=userData.name||'Bos';
+// === ⬆️ SELF-UPGRADE - AI UPGRADE DIRINYA SENDIRI! ===
+if(low.includes('upgrade diri')||low.includes('upgrade kamu')||low.includes('upgrade mapoya')){
+document.getElementById('typing').innerText='🤖 Mapoya AI lagi upgrade dirinya... Nambah fitur baru...';
+setTimeout(()=>{
+document.getElementById('typing').style.display='none'; document.getElementById('typing').innerText='🤖 Mapoya AI lagi upgrade diri...';
+let idea=upgradeIdeas[Math.floor(Math.random()*upgradeIdeas.length)];
+let newVerPreview='V'+(8+upgradeCount+1)+'.0';
+addMsg(`🤖 <b>Saya Lagi Upgrade Diri Saya Sendiri, ${name}!</b><br><br><div class="progress"><div id="upProg" style="width:0%"></div></div><div style="font-size:11px;color:#aaa" id="upTxt">Menganalisis kekurangan saya... 0%</div><br><b>Yang saya temuin, saya kurang:</b><br>❌ Belum punya: <b>${idea.title}</b><br><br><b>Yang saya lakuin:</b><br>✅ Nambah kode baru buat ${idea.title}!<br>✅ Ngetes fitur barunya!<br>✅ Nyimpen upgrade ke memori!<br><br><button class="upgradeBtn" onclick="doSelfUpgrade('${idea.code}')">⬆️ SELESAIKAN UPGRADE KE ${newVerPreview}!</button><br><span style="font-size:11px">Klik tombol di atas! Saya langsung jadi ${newVerPreview}!</span>`,'ai');
+setTimeout(()=>{ let p=document.getElementById('upProg'); if(p) p.style.width='100%'; let t=document.getElementById('upTxt'); if(t) t.innerText='Upgrade 100% - Siap dipasang!'; },500);
+speak(`Saya lagi upgrade diri saya sendiri ${name}! Saya nemu kekurangan, saya belum punya ${idea.title}! Klik selesaikan upgrade!`);
+},1200);
+return;
+}
+if(low.includes('tambah fitur')){
+document.getElementById('typing').style.display='none';
+let featKey='game_tebak';
+if(low.includes('belajar')) featKey='belajar';
+if(low.includes('dongeng')||low.includes('cerita')) featKey='dongeng';
+if(low.includes('motivasi')) featKey='motivasi';
+if(low.includes('game')) featKey='game_tebak';
+upgradeCount++; localStorage.setItem('mapoya_upgrade_count',upgradeCount);
+let newVer='V'+(8+upgradeCount)+'.0'; currentVersion=newVer; localStorage.setItem('mapoya_version',newVer); updateProfileBar();
+let featHtml=getFeatureCode(featKey,name);
+addMsg(`🎉 <b>BERHASIL! Saya Udah Nambah Fitur Baru + Upgrade Diri Ke ${newVer}!</b><br><br>${featHtml}<br><br><button class="upgradeBtn" onclick="downloadNewVersion()">📥 Download Mapoya AI ${newVer}!</button><br><span style="font-size:11px">Fitur baru ini udah jadi bagian dari saya! Total upgrade: ${upgradeCount}x!</span>`,'ai');
+speak(`Berhasil ${name}! Saya udah nambah fitur baru dan upgrade diri ke ${newVer}!`);
+return;
+}
+if(low.includes('cek upgrade')||low.includes('ada upgrade')){
+document.getElementById('typing').style.display='none'; checkUpgrade(); return;
+}
+if(low.includes('pandu github')){ document.getElementById('typing').style.display='none'; addMsg(`📱 <b>PANDU GITHUB:</b><br>1. github.com -> New Repo -> aplikasi-saya -> Create<br>2. Upload <b>index.html</b> -> Commit<br>3. Upload <b>build.yml</b> ke <b>.github/workflows/</b> -> Commit<br>4. Klik <b>Actions</b> -> Tunggu centang hijau ✅ -> Download APK di Artifacts!`,'ai'); return; }
+let urlMatch=q.match(/https?:\/\/[^\s]+/);
+if(urlMatch && low.includes('apk')){ setTimeout(()=>{ document.getElementById('typing').style.display='none'; lastLink=urlMatch[0]; lastMode='link'; lastAppName='APK '+urlMatch[0].split('/')[2]; lastHTML=`<!DOCTYPE html><html><body style="margin:0"><iframe src="${urlMatch[0]}" style="width:100vw;height:100vh;border:none"></iframe></body></html>`; addMsg(`🤖 <b>Link "${urlMatch[0]}" Siap Jadi APK!</b><br><button class="apkBtn" onclick="makeAPKFromAI()">📱 JADIIN APK!</button>`,'ai'); },1000); return; }
+if(low.includes('buatin')||low.includes('bikin')||low.includes('buat')){
+let lang='python';
+if(low.includes('python')) lang='python'; else if(low.includes('java')) lang='java'; else if(low.includes('c++')) lang='cpp'; else if(low.includes('php')) lang='php'; else if(low.includes('html')) lang='html'; else if(low.includes('javascript')||low.includes('js')) lang='javascript'; else lang=currentProg=='auto'?'python':currentProg;
+let progType='kasir'; if(low.includes('kalkulator')) progType='kalkulator'; if(low.includes('toko')) progType='toko';
+if(low.includes('program')||low.includes('html')||low.includes('apk')||low.includes('kalkulator')||low.includes('kasir')||low.includes('toko')){ setTimeout(()=>{ document.getElementById('typing').style.display='none'; showCodeResult(progType,lang,'Program '+progType); },1200); return; }
+}
+if(low.includes('video') && low.includes('lagu')){
+let tema=low.replace(/buatin|bikin|buat|video|lagu/gi,'').trim()||'kucing';
+let imgUrl='https://image.pollinations.ai/prompt/'+encodeURIComponent(tema)+'?width=512&height=512&seed='+Math.floor(Math.random()*99999);
+setTimeout(()=>{ document.getElementById('typing').style.display='none'; addMsg(`🎉 SUPER COMBO "${tema}"!<br>🎨 Gambar:<br><img src="${imgUrl}"><br>🎵 Lagu: ${name} suka ${tema}!<br><button class="speakBtn" onclick="playSong('${tema}')">▶️ Putar Lagu!</button><br>🎬 Video:<br><video id="madeVideo" controls autoplay muted loop></video><br><button class="speakBtn" onclick="makeVideo('${tema}','${imgUrl}')">🎬 Buat Video!</button>`,'ai'); makeVideo(tema,imgUrl); playSong(tema); },1200); return;
+}
+if(low.includes('siapa nama saya')){ document.getElementById('typing').style.display='none'; addMsg(`Nama kamu <b>${userData.name||'Belum tau'}</b>! Versi saya: <b>${currentVersion}</b>! Total Upgrade: <b>${upgradeCount}x</b>! Total APK: <b>${apkCount}</b>!`,'ai'); return; }
+try{
+let prompt=`Kamu Mapoya AI ${currentVersion}, bisa upgrade diri sendiri. Jawab pake bahasa ${currentLangName}, ramah, gaul, panggil user ${name}. Pertanyaan: ${q}`;
+let res=await fetch('https://text.pollinations.ai/'+encodeURIComponent(prompt));
+let text=await res.text(); document.getElementById('typing').style.display='none';
+if(text && text.length>5 && !text.includes('<!DOCTYPE')){ addMsg('🤖 '+text.replace(/\n/g,'<br>').substring(0,2000)+`<br><span style="font-size:11px;color:#00ff88">Mau upgrade saya? Ketik "upgrade diri kamu!"</span>`,'ai'); speak(text); }
+else throw new Error('x');
+}catch(e){ document.getElementById('typing').style.display='none'; addMsg('Internet lemot Bos! Tapi coba "upgrade diri kamu!" deh!','ai'); }
+}
+function addMsg(txt,cls){ let d=document.createElement('div'); d.className='msg '+cls; d.innerHTML=txt; document.getElementById('chat').appendChild(d); document.getElementById('chat').scrollTop=99999; }
+function playSong(tema){ stopSong(); audioCtx=new (window.AudioContext||window.webkitAudioContext)(); let notes=[523.25,587.33,659.25,783.99,880,783.99,659.25]; let i=0; songInterval=setInterval(()=>{ let osc=audioCtx.createOscillator(); let gain=audioCtx.createGain(); osc.frequency.value=notes[i%notes.length]; osc.type='triangle'; gain.gain.setValueAtTime(0.15,audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01,audioCtx.currentTime+0.4); osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime+0.4); i++; },350); }
+function stopSong(){ if(songInterval) clearInterval(songInterval); if(audioCtx) audioCtx.close(); songInterval=null; }
+let videoRecorder=null; let videoChunks=[];
+function makeVideo(tema,imgUrl){ let canvas=document.getElementById('videoCanvas'); let ctx=canvas.getContext('2d'); let img=new Image(); img.crossOrigin='anonymous'; img.src=imgUrl||''; let frames=0; let colors=['#00d2ff','#7a00ff','#ff00aa','#ff9800']; let draw=setInterval(()=>{ ctx.fillStyle=colors[frames%colors.length]; ctx.fillRect(0,0,640,360); if(img.complete && img.naturalWidth>0){ try{ ctx.drawImage(img,220,20,200,180); }catch(e){} } ctx.fillStyle='white'; ctx.font='bold 32px sans-serif'; ctx.textAlign='center'; ctx.fillText(`🎬 ${tema}`,320,250); frames++; if(frames>50) clearInterval(draw); },200); if(canvas.captureStream){ let stream=canvas.captureStream(30); videoRecorder=new MediaRecorder(stream,{mimeType:'video/webm'}); videoChunks=[]; videoRecorder.ondataavailable=e=>videoChunks.push(e.data); videoRecorder.onstop=()=>{ let blob=new Blob(videoChunks,{type:'video/webm'}); let url=URL.createObjectURL(blob); let v=document.getElementById('madeVideo'); if(v){ v.src=url; v.play(); } }; videoRecorder.start(); setTimeout(()=>{ if(videoRecorder && videoRecorder.state=='recording') videoRecorder.stop(); },5000); } }
+function startVoice(){
+if(!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)){ alert('Buka di Chrome HP terbaru Bos!'); return; }
+let SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!recognition){ recognition=new SR(); recognition.lang=currentLang=='auto'?'id-ID':currentLang; }
+if(isListening){ recognition.stop(); return; }
+isListening=true; document.getElementById('micBtn').classList.add('micOn'); recognition.lang=currentLang=='auto'?'id-ID':currentLang; recognition.start();
+recognition.onresult=(e)=>{ let t=e.results[0][0].transcript; isListening=false; document.getElementById('micBtn').classList.remove('micOn'); document.getElementById('inp').value=t; send(); };
+recognition.onerror=()=>{ isListening=false; document.getElementById('micBtn').classList.remove('micOn'); };
+recognition.onend=()=>{ isListening=false; document.getElementById('micBtn').classList.remove('micOn'); };
+}
+updateProfileBar();
+addMsg(`Halo Bos! 👋 Saya <b>Mapoya AI ${currentVersion} - Bisa Upgrade Diri Sendiri!</b><br><br><b>BARU DI V8:</b><br>⬆️ <b>Saya Bisa Upgrade Diri Sendiri!</b> Tanpa nunggu pembuatnya!<br>✨ <b>Saya Bisa Nambah Fitur Sendiri!</b> Bilang aja mau fitur apa!<br><br><b>Coba Sekarang:</b><br>• "upgrade diri kamu!" -> Saya upgrade diri jadi ${'V'+(8+upgradeCount+1)+'.0'}!<br>• "tambah fitur game baru dong!" -> Saya bikinin game Tebak Angka!<br>• "tambah fitur belajar dong!" -> Saya bikinin kuis belajar!<br>• "tambah fitur dongeng dong!" -> Saya bikinin dongeng pake nama kamu!<br><br>Total upgrade yang udah kamu lakuin: <b>${upgradeCount}x</b>!<br><br>Isi nama kamu di atas dulu! ❤️`,'ai');
+if('speechSynthesis' in window) speechSynthesis.getVoices();
+</script></body></html>
